@@ -28,7 +28,15 @@ self.addEventListener('push', (event) => {
     requireInteraction: true,
     data: { call_id: callId, url: data.url || '' }
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const visible = windows.find((w) => w.visibilityState === 'visible');
+    if (visible) {
+      if (visible.postMessage) visible.postMessage({ type: 'incoming-call', call_id: callId });
+      return;
+    }
+    await self.registration.showNotification(title, options);
+  })());
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
